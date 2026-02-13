@@ -1,0 +1,328 @@
+---
+// src/pages/inventario.astro
+import Layout from '../layouts/Layout.astro';
+import Sidebar from '../components/Sidebar.astro';
+---
+
+<Layout title="Inventario - Dashboard">
+	<div class="dashboard-container">
+		<Sidebar />
+		<main class="dashboard-main">
+			<header class="dashboard-header">
+				<h1>Inventario</h1>
+				<button id="nuevo-producto-btn" class="btn-primary">+ Nuevo Producto</button>
+			</header>
+
+			<div class="dashboard-content">
+				<div class="table-container">
+					<table id="inventario-table">
+						<thead>
+							<tr>
+								<th>Código</th>
+								<th>Nombre</th>
+								<th>Categoría</th>
+								<th>Precio</th>
+								<th>Stock</th>
+								<th>Acciones</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td colspan="6" class="empty">Cargando...</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			<!-- Modal Nuevo Producto -->
+			<div id="modal-producto" class="modal">
+				<div class="modal-content">
+					<span class="close">&times;</span>
+					<h2>Nuevo Producto</h2>
+					<form id="producto-form">
+						<div class="form-group">
+							<label for="nombre">Nombre</label>
+							<input type="text" id="nombre" name="nombre" required />
+						</div>
+
+						<div class="form-group">
+							<label for="categoria">Categoría</label>
+							<input type="text" id="categoria" name="categoria" />
+						</div>
+
+						<div class="form-group">
+							<label for="precio">Precio</label>
+							<input type="number" id="precio" name="precio" step="0.01" required />
+						</div>
+
+						<div class="form-group">
+							<label for="cantidad">Cantidad</label>
+							<input type="number" id="cantidad" name="cantidad" required />
+						</div>
+
+						<button type="submit" class="btn-primary">Guardar Producto</button>
+					</form>
+				</div>
+			</div>
+		</main>
+	</div>
+</Layout>
+
+<style>
+	.dashboard-container {
+		display: flex;
+		min-height: 100vh;
+		background: #f5f5f5;
+	}
+
+	.dashboard-main {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dashboard-header {
+		background: white;
+		padding: 1.5rem 2rem;
+		border-bottom: 1px solid #eee;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+	}
+
+	.dashboard-header h1 {
+		margin: 0;
+		color: #333;
+	}
+
+	.btn-primary {
+		padding: 0.75rem 1.5rem;
+		background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+		color: white;
+		border: none;
+		border-radius: 5px;
+		cursor: pointer;
+		transition: transform 0.2s;
+	}
+
+	.btn-primary:hover {
+		transform: translateY(-2px);
+	}
+
+	.dashboard-content {
+		flex: 1;
+		padding: 2rem;
+	}
+
+	.table-container {
+		background: white;
+		border-radius: 8px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+		overflow: hidden;
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	th {
+		background: #f9f9f9;
+		padding: 1rem;
+		text-align: left;
+		font-weight: 600;
+		color: #666;
+		border-bottom: 2px solid #eee;
+	}
+
+	td {
+		padding: 1rem;
+		border-bottom: 1px solid #eee;
+	}
+
+	tr:hover {
+		background: #f9f9f9;
+	}
+
+	.empty {
+		text-align: center;
+		color: #999;
+	}
+
+	.modal {
+		display: none;
+		position: fixed;
+		z-index: 1000;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		background-color: rgba(0, 0, 0, 0.4);
+	}
+
+	.modal.show {
+		display: block;
+	}
+
+	.modal-content {
+		background-color: #fefefe;
+		margin: 10% auto;
+		padding: 2rem;
+		border: 1px solid #888;
+		width: 90%;
+		max-width: 500px;
+		border-radius: 8px;
+	}
+
+	.close {
+		color: #aaa;
+		float: right;
+		font-size: 2rem;
+		cursor: pointer;
+		transition: color 0.3s;
+	}
+
+	.close:hover {
+		color: black;
+	}
+
+	.form-group {
+		margin-bottom: 1rem;
+	}
+
+	label {
+		display: block;
+		margin-bottom: 0.5rem;
+		color: #333;
+		font-weight: 500;
+	}
+
+	input {
+		width: 100%;
+		padding: 0.75rem;
+		border: 1px solid #ddd;
+		border-radius: 5px;
+		font-size: 1rem;
+		box-sizing: border-box;
+	}
+
+	input:focus {
+		outline: none;
+		border-color: #667eea;
+	}
+</style>
+
+<script>
+	import { api } from '../services/api';
+
+	const token = localStorage.getItem('auth_token');
+	if (!token) {
+		window.location.href = '/login';
+	}
+
+	const modal = document.getElementById('modal-producto');
+	const productoForm = document.getElementById('producto-form');
+	const nuevoBtnElement = document.getElementById('nuevo-producto-btn');
+	const closeBtn = document.querySelector('.close');
+
+	nuevoBtnElement.addEventListener('click', () => {
+		modal.classList.add('show');
+	});
+
+	closeBtn.addEventListener('click', () => {
+		modal.classList.remove('show');
+	});
+
+	window.addEventListener('click', (e) => {
+		if (e.target === modal) {
+			modal.classList.remove('show');
+		}
+	});
+
+	async function loadInventario() {
+		try {
+			const data = await api.getProductos();
+			const tbody = document.querySelector('#inventario-table tbody');
+
+			if (data.productos.length === 0) {
+				tbody.innerHTML = '<tr><td colspan="6" class="empty">No hay productos</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = data.productos
+				.map(
+					(p) => `
+				<tr>
+					<td>${p.codigo}</td>
+					<td>${p.nombre}</td>
+					<td>${p.categoria || '-'}</td>
+					<td>$${p.precio.toFixed(2)}</td>
+					<td>${p.cantidad}</td>
+					<td>
+						<button class="btn-sm" onclick="editarProducto('${p.id}')">Editar</button>
+						<button class="btn-sm btn-danger" onclick="eliminarProducto('${p.id}')">Eliminar</button>
+					</td>
+				</tr>
+			`
+				)
+				.join('');
+		} catch (error) {
+			console.error('Error:', error);
+		}
+	}
+
+	productoForm.addEventListener('submit', async (e) => {
+		e.preventDefault();
+
+		const nombre = document.getElementById('nombre').value;
+		const categoria = document.getElementById('categoria').value;
+		const precio = parseFloat(document.getElementById('precio').value);
+		const cantidad = parseInt(document.getElementById('cantidad').value);
+
+		try {
+			await api.crearProducto(nombre, '', '', precio, cantidad, categoria);
+			alert('Producto creado');
+			modal.classList.remove('show');
+			productoForm.reset();
+			loadInventario();
+		} catch (error) {
+			alert('Error: ' + error.message);
+		}
+	});
+
+	window.eliminarProducto = async (id) => {
+		if (confirm('¿Estás seguro?')) {
+			try {
+				await api.eliminarProducto(id);
+				loadInventario();
+			} catch (error) {
+				alert('Error: ' + error.message);
+			}
+		}
+	};
+
+	loadInventario();
+</script>
+
+<style is:global>
+	.btn-sm {
+		padding: 0.5rem 1rem;
+		background: #667eea;
+		color: white;
+		border: none;
+		border-radius: 5px;
+		cursor: pointer;
+		font-size: 0.9rem;
+		margin-right: 0.5rem;
+	}
+
+	.btn-danger {
+		background: #ff6b6b;
+	}
+
+	.btn-danger:hover {
+		background: #ff5252;
+	}
+</style>

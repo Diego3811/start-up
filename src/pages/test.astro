@@ -1,0 +1,26 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Test">
+	<div style="padding: 2rem;">
+		<h1>Página de Prueba</h1>
+		<p>Si ves este texto, Astro está funcionando correctamente.</p>
+		
+		<div style="margin-top: 2rem; padding: 1rem; background: #f0f0f0; border-radius: 5px;">
+			<h2>Prueba de Formulario Simple</h2>
+			<form id="testForm">
+				<input type="text" placeholder="Escribe algo" />
+				<button type="submit" style="margin-top: 0.5rem; padding: 0.5rem 1rem;">Enviar</button>
+			</form>
+		</div>
+	</div>
+
+	<script>
+		console.log('Test page script loaded');
+		document.getElementById('testForm')?.addEventListener('submit', (e) => {
+			e.preventDefault();
+			alert('¡Formulario funcionando!');
+		});
+	</script>
+</Layout>

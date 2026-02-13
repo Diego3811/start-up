@@ -1,0 +1,24 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Dashboard - Gestión">
+	<div style="display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+		<div style="text-align: center; color: white;">
+			<h1>Dashboard Gestión</h1>
+			<p>Redirigiendo...</p>
+		</div>
+	</div>
+</Layout>
+
+<script>
+	// Redirigir automáticamente
+	const token = localStorage.getItem('auth_token');
+	if (token) {
+		window.location.href = '/dashboard';
+	} else {
+		window.location.href = '/login';
+	}
+</script>
+
+

@@ -1,0 +1,344 @@
+---
+// src/pages/ventas.astro
+import Layout from '../layouts/Layout.astro';
+import Sidebar from '../components/Sidebar.astro';
+---
+
+<Layout title="Ventas - Dashboard">
+	<div class="dashboard-container">
+		<Sidebar />
+		<main class="dashboard-main">
+			<header class="dashboard-header">
+				<h1>Ventas</h1>
+				<button id="nueva-venta-btn" class="btn-primary">+ Nueva Venta</button>
+			</header>
+
+			<div class="dashboard-content">
+				<div class="table-container">
+					<table id="ventas-table">
+						<thead>
+							<tr>
+								<th>ID</th>
+								<th>Cliente</th>
+								<th>Total</th>
+								<th>Fecha</th>
+								<th>Estado</th>
+								<th>Acciones</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td colspan="6" class="empty">Cargando...</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			<!-- Modal Nueva Venta -->
+			<div id="modal-venta" class="modal">
+				<div class="modal-content">
+					<span class="close">&times;</span>
+					<h2>Nueva Venta</h2>
+					<form id="venta-form">
+						<div class="form-group">
+							<label for="cliente">Cliente</label>
+							<input type="text" id="cliente" name="cliente" required />
+						</div>
+
+						<div class="form-group">
+							<label for="total">Total</label>
+							<input type="number" id="total" name="total" step="0.01" required />
+						</div>
+
+						<div class="form-group">
+							<label for="fecha">Fecha</label>
+							<input type="date" id="fecha" name="fecha" required />
+						</div>
+
+						<button type="submit" class="btn-primary">Guardar Venta</button>
+					</form>
+				</div>
+			</div>
+		</main>
+	</div>
+</Layout>
+
+<style>
+	.dashboard-container {
+		display: flex;
+		min-height: 100vh;
+		background: #f5f5f5;
+	}
+
+	.dashboard-main {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dashboard-header {
+		background: white;
+		padding: 1.5rem 2rem;
+		border-bottom: 1px solid #eee;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+	}
+
+	.dashboard-header h1 {
+		margin: 0;
+		color: #333;
+	}
+
+	.btn-primary {
+		padding: 0.75rem 1.5rem;
+		background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+		color: white;
+		border: none;
+		border-radius: 5px;
+		cursor: pointer;
+		transition: transform 0.2s;
+	}
+
+	.btn-primary:hover {
+		transform: translateY(-2px);
+	}
+
+	.dashboard-content {
+		flex: 1;
+		padding: 2rem;
+	}
+
+	.table-container {
+		background: white;
+		border-radius: 8px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+		overflow: hidden;
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	th {
+		background: #f9f9f9;
+		padding: 1rem;
+		text-align: left;
+		font-weight: 600;
+		color: #666;
+		border-bottom: 2px solid #eee;
+	}
+
+	td {
+		padding: 1rem;
+		border-bottom: 1px solid #eee;
+	}
+
+	tr:hover {
+		background: #f9f9f9;
+	}
+
+	.empty {
+		text-align: center;
+		color: #999;
+	}
+
+	.modal {
+		display: none;
+		position: fixed;
+		z-index: 1000;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		background-color: rgba(0, 0, 0, 0.4);
+	}
+
+	.modal.show {
+		display: block;
+	}
+
+	.modal-content {
+		background-color: #fefefe;
+		margin: 10% auto;
+		padding: 2rem;
+		border: 1px solid #888;
+		width: 90%;
+		max-width: 500px;
+		border-radius: 8px;
+	}
+
+	.close {
+		color: #aaa;
+		float: right;
+		font-size: 2rem;
+		cursor: pointer;
+		transition: color 0.3s;
+	}
+
+	.close:hover {
+		color: black;
+	}
+
+	.form-group {
+		margin-bottom: 1rem;
+	}
+
+	label {
+		display: block;
+		margin-bottom: 0.5rem;
+		color: #333;
+		font-weight: 500;
+	}
+
+	input {
+		width: 100%;
+		padding: 0.75rem;
+		border: 1px solid #ddd;
+		border-radius: 5px;
+		font-size: 1rem;
+		box-sizing: border-box;
+	}
+
+	input:focus {
+		outline: none;
+		border-color: #667eea;
+	}
+</style>
+
+<script>
+	import { api } from '../services/api';
+
+	// Verificar autenticación
+	const token = localStorage.getItem('auth_token');
+	if (!token) {
+		window.location.href = '/login';
+	}
+
+	const modal = document.getElementById('modal-venta');
+	const ventaForm = document.getElementById('venta-form');
+	const nuevaBtnElement = document.getElementById('nueva-venta-btn');
+	const closeBtn = document.querySelector('.close');
+
+	// Abrir modal
+	nuevaBtnElement.addEventListener('click', () => {
+		modal.classList.add('show');
+		document.getElementById('fecha').valueAsDate = new Date();
+	});
+
+	// Cerrar modal
+	closeBtn.addEventListener('click', () => {
+		modal.classList.remove('show');
+	});
+
+	window.addEventListener('click', (e) => {
+		if (e.target === modal) {
+			modal.classList.remove('show');
+		}
+	});
+
+	// Cargar ventas
+	async function loadVentas() {
+		try {
+			const data = await api.getVentas();
+			const tbody = document.querySelector('#ventas-table tbody');
+
+			if (data.ventas.length === 0) {
+				tbody.innerHTML = '<tr><td colspan="6" class="empty">No hay ventas registradas</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = data.ventas
+				.map(
+					(venta) => `
+				<tr>
+					<td>${venta.id.substring(0, 8)}</td>
+					<td>${venta.cliente}</td>
+					<td>$${venta.total.toFixed(2)}</td>
+					<td>${new Date(venta.fecha).toLocaleDateString()}</td>
+					<td><span class="badge">${venta.estado}</span></td>
+					<td>
+						<button class="btn-sm" onclick="editarVenta('${venta.id}')">Editar</button>
+						<button class="btn-sm btn-danger" onclick="eliminarVenta('${venta.id}')">Eliminar</button>
+					</td>
+				</tr>
+			`
+				)
+				.join('');
+		} catch (error) {
+			console.error('Error cargando ventas:', error);
+		}
+	}
+
+	// Guardar venta
+	ventaForm.addEventListener('submit', async (e) => {
+		e.preventDefault();
+
+		const cliente = document.getElementById('cliente').value;
+		const total = parseFloat(document.getElementById('total').value);
+		const fecha = document.getElementById('fecha').value;
+
+		try {
+			await api.crearVenta(cliente, [], total, fecha);
+			alert('Venta creada exitosamente');
+			modal.classList.remove('show');
+			ventaForm.reset();
+			loadVentas();
+		} catch (error) {
+			alert('Error al crear venta: ' + error.message);
+		}
+	});
+
+	// Funciones globales
+	window.eliminarVenta = async (id) => {
+		if (confirm('¿Estás seguro?')) {
+			try {
+				await api.eliminarVenta(id);
+				loadVentas();
+			} catch (error) {
+				alert('Error: ' + error.message);
+			}
+		}
+	};
+
+	// Cargar al iniciar
+	loadVentas();
+</script>
+
+<style is:global>
+	.badge {
+		display: inline-block;
+		padding: 0.25rem 0.75rem;
+		background: #667eea;
+		color: white;
+		border-radius: 20px;
+		font-size: 0.9rem;
+	}
+
+	.btn-sm {
+		padding: 0.5rem 1rem;
+		background: #667eea;
+		color: white;
+		border: none;
+		border-radius: 5px;
+		cursor: pointer;
+		font-size: 0.9rem;
+		margin-right: 0.5rem;
+		transition: background 0.3s;
+	}
+
+	.btn-sm:hover {
+		background: #764ba2;
+	}
+
+	.btn-danger {
+		background: #ff6b6b;
+	}
+
+	.btn-danger:hover {
+		background: #ff5252;
+	}
+</style>

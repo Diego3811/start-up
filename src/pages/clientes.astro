@@ -1,0 +1,301 @@
+---
+// src/pages/clientes.astro
+import Layout from '../layouts/Layout.astro';
+import Sidebar from '../components/Sidebar.astro';
+---
+
+<Layout title="Clientes - Dashboard">
+	<div class="dashboard-container">
+		<Sidebar />
+		<main class="dashboard-main">
+			<header class="dashboard-header">
+				<h1>Clientes</h1>
+				<button id="nuevo-cliente-btn" class="btn-primary">+ Nuevo Cliente</button>
+			</header>
+
+			<div class="dashboard-content">
+				<div class="table-container">
+					<table id="clientes-table">
+						<thead>
+							<tr>
+								<th>Nombre</th>
+								<th>Email</th>
+								<th>Teléfono</th>
+								<th>Empresa</th>
+								<th>Acciones</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td colspan="5" class="empty">Cargando...</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			<!-- Modal Nuevo Cliente -->
+			<div id="modal-cliente" class="modal">
+				<div class="modal-content">
+					<span class="close">&times;</span>
+					<h2>Nuevo Cliente</h2>
+					<form id="cliente-form">
+						<div class="form-group">
+							<label for="nombre">Nombre</label>
+							<input type="text" id="nombre" name="nombre" required />
+						</div>
+						<div class="form-group">
+							<label for="email">Email</label>
+							<input type="email" id="email" name="email" />
+						</div>
+						<div class="form-group">
+							<label for="telefono">Teléfono</label>
+							<input type="tel" id="telefono" name="telefono" />
+						</div>
+						<div class="form-group">
+							<label for="empresa">Empresa</label>
+							<input type="text" id="empresa" name="empresa" />
+						</div>
+						<button type="submit" class="btn-primary">Guardar Cliente</button>
+					</form>
+				</div>
+			</div>
+		</main>
+	</div>
+</Layout>
+
+<style>
+	.dashboard-container {
+		display: flex;
+		min-height: 100vh;
+		background: #f5f5f5;
+	}
+
+	.dashboard-main {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dashboard-header {
+		background: white;
+		padding: 1.5rem 2rem;
+		border-bottom: 1px solid #eee;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+	}
+
+	.btn-primary {
+		padding: 0.75rem 1.5rem;
+		background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+		color: white;
+		border: none;
+		border-radius: 5px;
+		cursor: pointer;
+		transition: transform 0.2s;
+	}
+
+	.btn-primary:hover {
+		transform: translateY(-2px);
+	}
+
+	.dashboard-content {
+		flex: 1;
+		padding: 2rem;
+	}
+
+	.table-container {
+		background: white;
+		border-radius: 8px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+		overflow: hidden;
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	th {
+		background: #f9f9f9;
+		padding: 1rem;
+		text-align: left;
+		font-weight: 600;
+		color: #666;
+		border-bottom: 2px solid #eee;
+	}
+
+	td {
+		padding: 1rem;
+		border-bottom: 1px solid #eee;
+	}
+
+	tr:hover {
+		background: #f9f9f9;
+	}
+
+	.empty {
+		text-align: center;
+		color: #999;
+	}
+
+	.modal {
+		display: none;
+		position: fixed;
+		z-index: 1000;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		background-color: rgba(0, 0, 0, 0.4);
+	}
+
+	.modal.show {
+		display: block;
+	}
+
+	.modal-content {
+		background-color: #fefefe;
+		margin: 10% auto;
+		padding: 2rem;
+		border: 1px solid #888;
+		width: 90%;
+		max-width: 500px;
+		border-radius: 8px;
+	}
+
+	.close {
+		color: #aaa;
+		float: right;
+		font-size: 2rem;
+		cursor: pointer;
+	}
+
+	.close:hover {
+		color: black;
+	}
+
+	.form-group {
+		margin-bottom: 1rem;
+	}
+
+	label {
+		display: block;
+		margin-bottom: 0.5rem;
+		color: #333;
+		font-weight: 500;
+	}
+
+	input {
+		width: 100%;
+		padding: 0.75rem;
+		border: 1px solid #ddd;
+		border-radius: 5px;
+		font-size: 1rem;
+		box-sizing: border-box;
+	}
+
+	input:focus {
+		outline: none;
+		border-color: #667eea;
+	}
+</style>
+
+<script>
+	import { api } from '../services/api';
+
+	const token = localStorage.getItem('auth_token');
+	if (!token) window.location.href = '/login';
+
+	const modal = document.getElementById('modal-cliente');
+	const clienteForm = document.getElementById('cliente-form');
+	const nuevoBtnElement = document.getElementById('nuevo-cliente-btn');
+	const closeBtn = document.querySelector('.close');
+
+	nuevoBtnElement.addEventListener('click', () => {
+		modal.classList.add('show');
+	});
+
+	closeBtn.addEventListener('click', () => {
+		modal.classList.remove('show');
+	});
+
+	window.addEventListener('click', (e) => {
+		if (e.target === modal) modal.classList.remove('show');
+	});
+
+	async function loadClientes() {
+		try {
+			const data = await api.getClientes();
+			const tbody = document.querySelector('#clientes-table tbody');
+
+			if (data.clientes.length === 0) {
+				tbody.innerHTML = '<tr><td colspan="5" class="empty">No hay clientes</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = data.clientes
+				.map(
+					(c) => `
+				<tr>
+					<td>${c.nombre}</td>
+					<td>${c.email || '-'}</td>
+					<td>${c.telefono || '-'}</td>
+					<td>${c.empresa || '-'}</td>
+					<td>
+						<button class="btn-sm" onclick="eliminarCliente('${c.id}')">Eliminar</button>
+					</td>
+				</tr>
+			`
+				)
+				.join('');
+		} catch (error) {
+			console.error('Error:', error);
+		}
+	}
+
+	clienteForm.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const nombre = document.getElementById('nombre').value;
+		const email = document.getElementById('email').value;
+		const telefono = document.getElementById('telefono').value;
+		const empresa = document.getElementById('empresa').value;
+
+		try {
+			await api.crearCliente(nombre, email, telefono, empresa, '');
+			alert('Cliente creado');
+			modal.classList.remove('show');
+			clienteForm.reset();
+			loadClientes();
+		} catch (error) {
+			alert('Error: ' + error.message);
+		}
+	});
+
+	window.eliminarCliente = async (id) => {
+		if (confirm('¿Estás seguro?')) {
+			try {
+				await api.eliminarCliente(id);
+				loadClientes();
+			} catch (error) {
+				alert('Error: ' + error.message);
+			}
+		}
+	};
+
+	loadClientes();
+</script>
+
+<style is:global>
+	.btn-sm {
+		padding: 0.5rem 1rem;
+		background: #667eea;
+		color: white;
+		border: none;
+		border-radius: 5px;
+		cursor: pointer;
+		font-size: 0.9rem;
+	}
+</style>

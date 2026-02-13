@@ -1,0 +1,194 @@
+---
+// src/pages/reportes.astro
+import Layout from '../layouts/Layout.astro';
+import Sidebar from '../components/Sidebar.astro';
+---
+
+<Layout title="Reportes - Dashboard">
+	<div class="dashboard-container">
+		<Sidebar />
+		<main class="dashboard-main">
+			<header class="dashboard-header">
+				<h1>Reportes y Analytics</h1>
+			</header>
+
+			<div class="dashboard-content">
+				<div class="reports-grid">
+					<div class="report-card">
+						<h3>Resumen de Ventas</h3>
+						<div id="resumen-stats">
+							<div class="stat"><span class="label">Total Ventas:</span> <span id="total-ventas">$0</span></div>
+							<div class="stat"><span class="label">N° Transacciones:</span> <span id="num-transacciones">0</span></div>
+							<div class="stat"><span class="label">Promedio:</span> <span id="promedio-venta">$0</span></div>
+						</div>
+					</div>
+
+					<div class="report-card">
+						<h3>Inventario Crítico</h3>
+						<div id="bajo-stock">
+							<p class="loading">Cargando...</p>
+						</div>
+					</div>
+
+					<div class="report-card">
+						<h3>Top Clientes</h3>
+						<div id="top-clientes">
+							<p class="loading">Cargando...</p>
+						</div>
+					</div>
+
+					<div class="report-card">
+						<h3>Últimas Ventas</h3>
+						<div id="ultimas-ventas">
+							<p class="loading">Cargando...</p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+</Layout>
+
+<style>
+	.dashboard-container {
+		display: flex;
+		min-height: 100vh;
+		background: #f5f5f5;
+	}
+
+	.dashboard-main {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dashboard-header {
+		background: white;
+		padding: 1.5rem 2rem;
+		border-bottom: 1px solid #eee;
+		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+	}
+
+	.dashboard-header h1 {
+		margin: 0;
+		color: #333;
+	}
+
+	.dashboard-content {
+		flex: 1;
+		padding: 2rem;
+	}
+
+	.reports-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+		gap: 1.5rem;
+	}
+
+	.report-card {
+		background: white;
+		padding: 1.5rem;
+		border-radius: 8px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+	}
+
+	.report-card h3 {
+		margin-top: 0;
+		color: #333;
+		border-bottom: 2px solid #667eea;
+		padding-bottom: 0.5rem;
+	}
+
+	.stat {
+		display: flex;
+		justify-content: space-between;
+		padding: 0.75rem 0;
+		border-bottom: 1px solid #eee;
+	}
+
+	.stat:last-child {
+		border-bottom: none;
+	}
+
+	.label {
+		font-weight: 600;
+		color: #666;
+	}
+
+	.loading {
+		text-align: center;
+		color: #999;
+		padding: 1rem;
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		padding: 0.5rem 0;
+		color: #666;
+	}
+
+	@media (max-width: 768px) {
+		.reports-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	import { api } from '../services/api';
+
+	const token = localStorage.getItem('auth_token');
+	if (!token) window.location.href = '/login';
+
+	async function loadReportes() {
+		try {
+			// Resumen
+			const resumen = await api.getResumen();
+			document.getElementById('total-ventas').textContent = '$0';
+			document.getElementById('num-transacciones').textContent = '0';
+			document.getElementById('promedio-venta').textContent = '$0';
+
+			// Bajo stock
+			const bajoStock = await api.getInventarioBajoStock();
+			const bajoStockDiv = document.getElementById('bajo-stock');
+			if (bajoStock.productos && bajoStock.productos.length > 0) {
+				bajoStockDiv.innerHTML = '<ul>' + bajoStock.productos.map((p) => `<li>${p.nombre}: ${p.cantidad}</li>`).join('') + '</ul>';
+			} else {
+				bajoStockDiv.innerHTML = '<p style="color: green">✓ Todo en stock</p>';
+			}
+
+			// Top clientes
+			const topClientes = await api.getClientesTop();
+			const topClientesDiv = document.getElementById('top-clientes');
+			if (topClientes.clientes && topClientes.clientes.length > 0) {
+				topClientesDiv.innerHTML = '<ul>' + topClientes.clientes.map((c) => `<li>${c.nombre}</li>`).join('') + '</ul>';
+			} else {
+				topClientesDiv.innerHTML = '<p>No hay datos</p>';
+			}
+
+			// Últimas ventas
+			const ventas = await api.getVentas();
+			const ventasDiv = document.getElementById('ultimas-ventas');
+			if (ventas.ventas && ventas.ventas.length > 0) {
+				ventasDiv.innerHTML =
+					'<ul>' +
+					ventas.ventas
+						.slice(0, 5)
+						.map((v) => `<li>${v.cliente} - $${v.total.toFixed(2)}</li>`)
+						.join('') +
+					'</ul>';
+			} else {
+				ventasDiv.innerHTML = '<p>No hay ventas</p>';
+			}
+		} catch (error) {
+			console.error('Error cargando reportes:', error);
+		}
+	}
+
+	loadReportes();
+</script>
